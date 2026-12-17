@@ -2,11 +2,48 @@ on: [workflow_dispatch]
 name: Deploy Initial Infrastructure
 
 jobs:
+  deploy-database:
+    name: Deploy Database
+    permissions:
+      id-token: write
+      contents: read
+    uses: BpsLogicBuilder/LogicBuilder.Samples.Enrollment.SqlServerDatabase/.github/workflows/cd-reusable.yml@master
+    with:
+      database_ref: master
+    secrets:
+      CROSS_REPO_ACCESS_APP_CLIENT_ID: ${{ secrets.CROSS_REPO_ACCESS_APP_CLIENT_ID }}
+      CROSS_REPO_ACCESS_APP_PRIVATE_KEY: ${{ secrets.CROSS_REPO_ACCESS_APP_PRIVATE_KEY }}
+      ENROLLMENT_SQL_ADMIN_PASSWORD: ${{ secrets.ENROLLMENT_SQL_ADMIN_PASSWORD }}
+      ARM_DEPLOYER_CLIENT_ID: ${{ secrets.ARM_DEPLOYER_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      AZURE_RG_ENROLLMENT: ${{ secrets.AZURE_RG_ENROLLMENT }}
+      ARM_DEPLOYER_NAME: ${{ secrets.ARM_DEPLOYER_NAME }}
+      ARM_DEPLOYER_OBJECT_ID: ${{ secrets.ARM_DEPLOYER_OBJECT_ID }}
+
+  deploy-ai-foundry:
+    name: Deploy Foundry Project and Tools
+    permissions:
+      id-token: write
+      contents: read
+    uses: BpsLogicBuilder/LogicBuilder.Samples.AIFoundry.Infrastructure/.github/workflows/reusable-deployment.yml@master
+    with:
+      database_ref: master
+    secrets:
+      ARM_DEPLOYER_CLIENT_ID: ${{ secrets.ARM_DEPLOYER_CLIENT_ID }}
+      AZURE_RG_FOUNDRY_IQ: ${{ secrets.AZURE_RG_FOUNDRY_IQ }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      CROSS_REPO_ACCESS_APP_CLIENT_ID: ${{ secrets.CROSS_REPO_ACCESS_APP_CLIENT_ID }}
+      CROSS_REPO_ACCESS_APP_PRIVATE_KEY: ${{ secrets.CROSS_REPO_ACCESS_APP_PRIVATE_KEY }}
+      GREETER_FUNCTION_CLIENT_SECRET: ${{ secrets.GREETER_FUNCTION_CLIENT_SECRET }}
+
   deploy-container-apps:
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
+    needs: [deploy-database, deploy-ai-foundry]
 
     steps:
 
